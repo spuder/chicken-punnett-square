@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<script>{let m='auto';try{m=localStorage.getItem('chicken-look')||m}catch{}const h=new Date().getHours();document.documentElement.dataset.look=m=='auto'?(h>=7&&h<19?'light':'dark'):m}</script>
+<title>Chicken Punnett squares</title>
+<meta name="claude:search" content="A chicken breeding calculator for any breed. Pick a rooster and a hen from dropdowns for breed type, feathers and color, or set each gene, and it draws the Punnett square with an illustrated chick in every box plus the odds of each result. People can save named birds and add their own genes. It covers solid, laced, spangled, barred, mottled and Columbian colors, and turns from a sky-blue day look to a dark night look by the clock. Also called a chicken color calculator or genetics calculator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@600;700&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffdfb,#1a0f14);--ink:light-dark(#2a141d,#f6e9ea);--soft:light-dark(#6d5059,#c9adb4);--cell:light-dark(#f0dfda,#3a2430);--line:light-dark(#dcc3c0,#573946);--field:light-dark(#a9dbef,#3d1129);--fi:light-dark(#34101f,#fff5ee);--fa:light-dark(#8f2b52,#f4cf73);--fb:light-dark(#fff,#2a141d);--straw:#f4cf73;--bar:light-dark(#8f2b52,#e0698f)}
+:root[data-look=light]{color-scheme:light}:root[data-look=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+h1,h2,h3{font-family:Rokkitt,Georgia,serif;line-height:1.05;margin:0;font-weight:700}
+h1{font-size:clamp(34px,5vw,50px)}h2{font-size:clamp(28px,3.4vw,38px)}h3{font-size:23px}
+p{margin:0;max-width:68ch}
+#top{background:var(--field);color:var(--fi)}
+#pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,4vw,56px);margin-top:20px}
+.par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px 24px;align-content:start}
+.par>h3,.par>details{grid-column:1/-1}.par>img{width:100%;max-width:290px;justify-self:center;align-self:center}
+.top4,.genes{display:grid;gap:10px}.genes{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));padding-top:12px}
+label{display:block;font-size:14px;font-weight:600}
+select{display:block;width:100%;min-height:44px;margin-top:3px;padding:8px 34px 8px 12px;font:16px Figtree,system-ui,sans-serif;color:#2a141d;background:#fff5ee url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235a1a35' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;border:0;border-radius:6px;appearance:none;text-overflow:ellipsis;color-scheme:light}
+select:focus-visible,button:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:3px solid var(--bar);outline-offset:2px}
+summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600;color:var(--fa)}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.head label{width:min(100%,270px)}#sq select{border:1px solid var(--line)}
+.say{margin:8px 0 18px;color:var(--soft)}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:6px;width:100%;table-layout:fixed}
+th{font:700 18px/1.15 Rokkitt,Georgia,serif;padding:4px}th span{display:block;font:400 13px/1.3 Figtree,sans-serif;color:var(--soft)}
+thead th:first-child,tbody th{width:92px}
+td{background:var(--cell);border-radius:8px;padding:6px 6px 12px;text-align:center;vertical-align:top;line-height:1.25}
+td img{display:block;width:100%;max-width:136px;margin:auto}td b{display:block;font-weight:600}td span{display:block;font-size:14px}td small{display:block;font-size:13px;color:var(--soft);margin-top:3px}
+td.t{padding:26px 10px}
+#odds{background:var(--cell)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 48px;margin-top:22px}
+.row{margin-top:12px}.row div{display:flex;justify-content:space-between;gap:12px}.row b{font:700 20px/1.2 Rokkitt,serif;white-space:nowrap}
+.row i{display:block;height:12px;margin-top:3px;background:var(--bar);border-radius:0 6px 6px 0;min-width:3px}
+.key{margin-top:14px;font-size:19px;font-weight:600;line-height:1.35}
+.warn{margin-top:14px;padding:12px 16px;background:var(--straw);color:#2a141d;border-radius:8px}
+button{min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:var(--bar);color:light-dark(#fff,#1a0f14);font:600 16px Figtree,sans-serif;cursor:pointer}
+#notes a{color:var(--bar)}#notes .cols p+p{margin-top:8px}
+@media(max-width:1000px) and (min-width:641px){.par{grid-template-columns:minmax(0,1fr)}.par>img{max-width:200px}}
+input{min-height:44px;width:100%;padding:8px 12px;font:16px Figtree,system-ui,sans-serif;color:#2a141d;background:#fff5ee;border:1px solid var(--line);border-radius:6px;color-scheme:light}input::placeholder{color:#7d626b}input:focus-visible{outline:3px solid var(--bar);outline-offset:2px}
+.sv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;grid-column:1/-1;margin-top:8px}.sv button{background:var(--fa);color:var(--fb)}.sv button.rm{background:transparent;color:var(--fi);box-shadow:inset 0 0 0 1px var(--fi)}
+[hidden]{display:none!important}
+#look{display:flex;margin:0;padding:3px;border:0;border-radius:8px;background:light-dark(#ffffff80,#ffffff1c)}#look legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}#top #look label{width:auto}
+#look input{position:absolute;opacity:0;width:1px;min-height:0;height:1px;padding:0}#look span{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:6px;cursor:pointer;white-space:nowrap}#look :checked+span{background:var(--fa);color:var(--fb)}#look :focus-visible+span{outline:3px solid var(--fi);outline-offset:2px}
+#jump{display:none}
+#msg{min-height:24px;margin-top:14px}#msg button{min-height:32px;padding:2px 12px;margin-left:10px;background:var(--fa);color:var(--fb)}
+.genes h4{grid-column:1/-1;margin:8px 0 -4px;font:700 19px Rokkitt,serif}
+#gf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;align-items:end;margin-top:18px}#gf select{border:1px solid var(--line)}
+#mine{list-style:none;padding:0;margin:18px 0 0}#mine li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}#mine button{background:transparent;color:var(--bar);box-shadow:inset 0 0 0 1px var(--bar)}
+@media(max-width:640px){
+#pair{grid-template-columns:minmax(0,1fr);gap:26px}.par{grid-template-columns:minmax(96px,.62fr) minmax(0,1fr);gap:4px 14px}.par+.par{border-top:1px solid light-dark(#34101f33,#fff5ee33);padding-top:20px}
+.genes{grid-template-columns:minmax(0,1fr)}#look{width:100%}#top #look label{flex:auto}#look span{justify-content:center;padding:0 8px}
+.head label,#copy{width:100%}thead th:first-child,tbody th{width:68px;font-size:16px;position:sticky;left:0;z-index:1;background:var(--bg);overflow-wrap:anywhere}table{border-spacing:4px}
+#jump{position:fixed;left:16px;right:16px;bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:8px;background:var(--fa);color:var(--fb);font-weight:600;text-decoration:none;box-shadow:0 2px 10px #0005}}
+</style></head><body>
+<header id="top" class="band"><div class="in"><div class="head"><h1>Chicken Punnett squares</h1><fieldset id="look"><legend>Light or dark</legend><label><input type="radio" name="look" id="look-auto" value="auto"><span>By time of day</span></label><label><input type="radio" name="look" id="look-light" value="light"><span>Day</span></label><label><input type="radio" name="look" id="look-dark" value="dark"><span>Night</span></label></fieldset></div>
+<div id="pair"></div><p id="msg" aria-live="polite"></p></div></header>
+<a id="jump" href="#sq">See the square</a>
+<main>
+<section id="sq" class="band"><div class="in"><div class="head"><h2>The square</h2><label>Show in the square<select id="view"></select></label></div>
+<p class="say" id="say" aria-live="polite"></p><div class="scroll" tabindex="0" role="region" aria-label="Punnett square"><table id="tab"></table></div></div></section>
+<section id="odds" class="band"><div class="in"><div class="head"><h2>Odds for each chick</h2><button id="copy" type="button">Copy the odds</button></div>
+<p class="key" id="key"></p><p id="all"></p><div id="warn"></div><div class="cols" id="bars"></div></div></section>
+<section id="add" class="band"><div class="in"><h2>Add a gene that isn’t here</h2><p style="margin-top:8px">It joins both parents’ gene lists, the square and the odds. It shows as words, since the drawing won’t know what it looks like.</p>
+<form id="gf"><label>Gene name<input id="gn" maxlength="30" autocomplete="off" placeholder="Mottled"></label><label>How it works<select id="gd"><option value="r">Recessive: needs two copies</option><option value="d">Dominant: one copy is enough</option><option value="b">In between: one and two copies differ</option></select></label><label>Birds that show it look<input id="gl" maxlength="30" autocomplete="off" placeholder="mottled"></label><label id="g1w" hidden>With one copy they look<input id="g1" maxlength="30" autocomplete="off"></label><label>Sex-linked?<select id="gx"><option value="">No</option><option value="1">Yes, on the Z chromosome</option></select></label><button>Add the gene</button></form><ul id="mine"></ul></div></section>
+<section id="notes" class="band"><div class="in"><h2>What this simplifies</h2><div class="cols">
+<div><h3>Hidden genes</h3><p>A bird’s looks don’t show what it carries. The menus start with the usual genes for a look. Change them when you know the parents, or when a hatch proves one wrong.</p></div>
+<div><h3>Base color</h3><p>Black, birchen, buff and partridge really depend on several genes. Here they are one choice, each hiding the ones listed after it. Real black-and-buff crosses often leak gold.</p></div>
+<div><h3>Laced, spangled and barred</h3><p>These come from combinations of Columbian, pattern, melanotic and dark brown genes on a partridge base. Breeders’ recipes vary, and a 2021 study questions the pattern gene itself. Chicks with one copy of each often look smudged rather than cleanly marked.</p></div>
+<div><h3>Genes that travel together</h3><p>Pattern, melanotic and dark brown are thought to sit close together on one chromosome, so they may be inherited as a set. These odds treat them as separate.</p></div>
+<div><h3>Buff and red tails</h3><p>Black in the tail is treated as one gene, dark brown (Db). It holds back black better in males than females, and other genes also affect it.</p></div>
+<div><h3>Sex-linked genes</h3><p>Chocolate, cuckoo and silver sit on the Z chromosome, so a hen has one copy at most and passes it only to sons. A rooster carrying several can pass them on together, which shifts the real odds.</p></div>
+<div><h3>Breed types</h3><p>These set typical genes for the breed’s body, comb and feathers. Individual birds, and hatchery birds above all, can differ.</p></div>
+<div><h3>Combs</h3><p>Rose and pea together make a walnut comb. Silkies are set that way here, though theirs has its own shape.</p></div>
+</div><p style="margin-top:26px">Sources: <a href="https://cluckin.net/chicken-genetics-gene-table-and-breeding.html">chicken gene table</a>, <a href="https://omia.org/OMIA000668/9031/">muffs and beard</a>, <a href="https://agris.fao.org/search/en/records/65de355e63b8185d9ca78f0d">sex-linked chocolate</a>, <a href="https://www.hobbyfarms.com/?p=73622">blue, black and splash</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8484376">2021 pattern study</a>, <a href="https://backyardchickens.com/threads/how-do-genetics-work.1614285/page-2">breeders on lacing and spangling</a>.</p></div></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+// Each gene: id, name, group, alleles in order of dominance, the usual (wild) allele, words for each genotype, sex-linked, group in the odds
+const BASE=[
+['h','Silkie feathers','feathers',['H','h'],'H',['normal','normal, carries silkie','silkie']],
+['F','Frizzle','feathers',['F','f'],'f',['frazzle, two copies','frizzled','not frizzled']],
+['E','Base color','color',['E','ER','bf','p'],'p',['black','black, carries birchen','black, carries buff','black, carries partridge','birchen','birchen, carries buff','birchen, carries partridge','buff','buff, carries partridge','partridge']],
+['Bl','Blue','color',['Bl','bl'],'bl',['splash, two copies','blue, one copy','no blue']],
+['ch','Chocolate','color',['Ch','ch'],'Ch',['none','carries chocolate','chocolate'],1],
+['lav','Lavender','color',['Lav','lav'],'Lav',['none','carries lavender','lavender']],
+['I','Dominant white or dun','color',['I','Id','i'],'i',['white, two copies','white and dun','paint, one copy','khaki, two dun copies','dun, one copy','none']],
+['c','Recessive white','color',['C','c'],'C',['none','carries white','white']],
+['S','Silver or gold','color',['S','s'],'s',['silver','silver, carries gold','gold'],1],
+['B','Cuckoo barring','color',['B','b'],'b',['barred','barred, one copy','none'],1],
+['Mh','Mahogany (red)','color',['Mh','mh'],'mh',['red','red, one copy','not reddened']],
+['Co','Columbian','color',['Co','co'],'co',['Columbian','Columbian, one copy','none']],
+['Pg','Pattern','color',['Pg','pg'],'pg',['patterned','patterned, one copy','none']],
+['Ml','Melanotic (extra black)','color',['Ml','ml'],'ml',['extra black','extra black, one copy','none']],
+['Db','Dark brown (clears black)','color',['Db','db'],'db',['clears black','clears black, one copy','none']],
+['mo','Mottling','color',['Mo','mo'],'Mo',['none','carries mottling','mottled']],
+['Mb','Beard','body',['Mb','mb'],'mb',['bearded','bearded, one copy','clean-faced']],
+['Cr','Crest','body',['Cr','cr'],'cr',['crested','crested, one copy','no crest']],
+['Pt','Feathered feet','body',['Pt','pt'],'pt',['feathered feet','feathered feet, one copy','clean legs']],
+['Po','Extra toes','body',['Po','po'],'po',['five toes','five toes, one copy','four toes']],
+['R','Rose comb','body',['R','r'],'r',['rose','rose, one copy','no rose']],
+['P','Pea comb','body',['P','p'],'p',['pea','pea, one copy','no pea']],
+['Na','Naked neck','body',['Na','na'],'na',['bare neck','part-bare neck','feathered neck']],
+['O','Blue egg','body',['O','o'],'o',['blue-egg gene','blue-egg gene, one copy','no blue-egg gene']],
+['Cp','Creeper (short legs)','body',['Cp','cp'],'cp',['doesn’t hatch','short legs','normal legs']]
+].map(([id,name,grp,al,wild,txt,sex])=>({id,name,grp,al,wild,txt,sex}));
+let L=[],by={},genes=[],birds=[];
+const gts=l=>l.al.flatMap((a,i)=>l.al.slice(i).map(b=>a+'/'+b));
+const mk=g=>{ // a gene the person added
+ const w=g.name.replace(/[^a-z]/gi,'').slice(0,3)||'gen',U=w[0].toUpperCase()+w.slice(1).toLowerCase(),d=w.toLowerCase(),pl='no '+g.name.toLowerCase();
+ return {id:g.id,name:g.name,grp:'other',al:[U,d],wild:g.how=='r'?U:d,sex:g.sex?1:0,own:1,txt:g.how=='r'?[pl,pl+', carries it',g.look]:g.how=='b'?[g.look,g.one||'part '+g.look,pl]:[g.look,g.look+', one copy',pl]}};
+const words=(l,g)=>g[1]=='W'?l.txt[g[0]==l.al[0]?0:l.txt.length-1].replace(/, .*/,''):l.txt[gts(l).indexOf(g.join('/'))];
+const hen=(l,v)=>l.sex?v.split('/')[0]+'/W':v;
+const dfl=(p,l)=>p=='f'?hen(l,l.wild+'/W'):l.wild+'/'+l.wild;
+const legal=(p,l,v)=>typeof v=='string'&&(l.sex&&p=='f'?l.al.some(a=>a+'/W'==v):gts(l).includes(v));
+
+const FE={'Smooth':['H/H','f/f'],'Smooth, carries silkie':['H/h','f/f'],'Silkie':['h/h','f/f'],'Frizzle':['H/H','F/f'],'Frizzle, carries silkie':['H/h','F/f'],'Frizzled silkie (sizzle)':['h/h','F/f'],'Frazzle':['H/H','F/F'],'Frazzle silkie':['h/h','F/F']};
+const feO=k=>({h:FE[k][0],F:FE[k][1]});
+const C0={E:'E/E',Bl:'bl/bl',ch:'Ch/Ch',lav:'Lav/Lav',I:'i/i',c:'C/C',S:'s/s',B:'b/b',Mh:'mh/mh',Co:'co/co',Pg:'pg/pg',Ml:'ml/ml',Db:'db/db',mo:'Mo/Mo'};
+const PT=(o,x)=>({E:'p/p',...o,...x}),SV={S:'S/S'},RD={Mh:'Mh/Mh'},BU={Bl:'Bl/bl'},LC={Co:'Co/Co',Pg:'Pg/Pg',Ml:'Ml/Ml'},CL={Co:'Co/Co'},SP={Db:'Db/Db',Pg:'Pg/Pg',Ml:'Ml/Ml'},BA={Db:'Db/Db',Pg:'Pg/Pg'},MO={mo:'mo/mo'};
+const CG={
+'One color':{'Black':{},'Blue':BU,'Splash':{Bl:'Bl/Bl'},'Chocolate':{ch:'ch/ch'},'Mauve':{ch:'ch/ch',...BU},'Chocolate splash':{ch:'ch/ch',Bl:'Bl/Bl'},'Lavender':{lav:'lav/lav'},'Dun':{I:'Id/i'},'Khaki':{I:'Id/Id'},'White (recessive)':{c:'c/c'},'White (dominant)':{I:'I/I'},'Buff':{E:'bf/bf',Db:'Db/Db'},'Buff, black tail':{E:'bf/bf'},'Red, black tail (Rhode Island Red)':{E:'bf/bf',...RD}},
+'Spots and bars':{'Paint':{I:'I/i'},'Cuckoo (Barred Rock, Marans)':{B:'B/B'},'Lavender cuckoo':{lav:'lav/lav',B:'B/B'},'Black mottled (Ancona, Houdan)':MO,'Blue mottled':{...BU,...MO},'Chocolate mottled':{ch:'ch/ch',...MO},'Mille fleur (d’Uccle)':PT(CL,MO),'Porcelain (d’Uccle)':PT(CL,{...MO,lav:'lav/lav'}),'Speckled (Sussex)':PT(CL,{...MO,...RD}),'Silver spangled (Hamburg)':PT(SP,SV),'Gold spangled (Hamburg)':PT(SP),'Silver barred (Campine)':PT(BA,SV),'Gold barred (Campine)':PT(BA)},
+'Partridge and birchen':{'Gold partridge (Leghorn, Welsummer)':PT(),'Silver partridge':PT(SV),'Blue partridge':PT(BU),'Crele':PT({B:'B/B'}),'Red pyle (game breeds)':PT({I:'I/I'}),'Silver penciled (dark Brahma)':PT(SV,{Pg:'Pg/Pg'}),'Gold penciled (partridge Rock)':PT({Pg:'Pg/Pg'}),'Black copper (Marans)':{E:'ER/ER',...RD},'Blue copper (Marans)':{E:'ER/ER',...RD,...BU},'Silver birchen (Marans)':{E:'ER/ER',...SV}},
+'Laced and Columbian':{'Silver laced (Wyandotte, Sebright)':PT(LC,SV),'Gold laced (Wyandotte, Sebright)':PT(LC),'Blue laced red (Wyandotte)':PT(LC,{...RD,...BU}),'Buff laced (Polish)':PT(LC,{I:'I/I'}),'Double laced (Barnevelder)':PT({Pg:'Pg/Pg',Ml:'Ml/Ml',...RD}),'Columbian (light Brahma, Sussex)':PT(CL,SV),'Buff Columbian (buff Brahma)':PT(CL),'Blue Columbian':PT(CL,{...SV,...BU})}};
+const CO=Object.assign({},...Object.values(CG));
+const coO=(p,k)=>Object.fromEntries(Object.entries({...C0,...CO[k]}).map(([i,v])=>[i,p=='f'?hen(by[i],v):v]));
+const B0={h:'H/H',F:'f/f',Mb:'mb/mb',Cr:'cr/cr',Pt:'pt/pt',Po:'po/po',R:'r/r',P:'p/p',Na:'na/na',O:'o/o',Cp:'cp/cp'};
+const BR={'Plain, single comb':{},'Silkie':{h:'h/h',Mb:'Mb/Mb',Cr:'Cr/Cr',Pt:'Pt/Pt',Po:'Po/Po',R:'R/R',P:'P/P'},'Silkie, no beard':{h:'h/h',Cr:'Cr/Cr',Pt:'Pt/Pt',Po:'Po/Po',R:'R/R',P:'P/P'},'Cochin':{Pt:'Pt/Pt'},'Brahma':{Pt:'Pt/Pt',P:'P/P'},'Polish':{Cr:'Cr/Cr'},'Faverolles':{Mb:'Mb/Mb',Pt:'Pt/Pt',Po:'Po/Po'},'Wyandotte':{R:'R/R'},'Ameraucana':{Mb:'Mb/Mb',P:'P/P',O:'O/O'},'Turken (naked neck)':{Na:'Na/Na'},'Japanese bantam':{Cp:'Cp/cp'}};
+const brO=k=>({...B0,...BR[k]});
+let S={m:{},f:{},view:'all'};
+const geno=(p,l)=>S[p][l.id].split('/');
+const cnt=(g,a)=>g.filter(x=>x==a).length,pure=(g,a)=>g.every(x=>x==a||x=='W');
+function setGenes(){L=[...BASE,...genes.map(mk)];by=Object.fromEntries(L.map(l=>[l.id,l]));
+ for(const p of ['m','f'])for(const l of L)if(!legal(p,l,S[p][l.id]))S[p][l.id]=dfl(p,l)}
+
+const GOLD=['#e3b063','#c98a3c','#f3d9a6'],SILV=['#efece2','#cfcabb','#ffffff'],WH=['#f7f5ef','#cfcbc0','#ffffff'],NEU=['#d9b9b4','#b98f8c','#f0dcd8'];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function pheno(g,sex){
+ const o={},has=(i,a)=>g[i].includes(a),si=pure(g.h,'h'),f=cnt(g.F,'F');o.si=si;o.f=f;
+ o.feather=f==2?(si?'Frazzle silkie':'Frazzle'):f?(si?'Sizzle':'Frizzle'):si?'Silkie':'Smooth';
+ o.beard=has('Mb','Mb');o.crest=has('Cr','Cr');o.feet=has('Pt','Pt');o.bare=cnt(g.Na,'Na');o.short=has('Cp','Cp');
+ const r=has('R','R'),p=has('P','P');o.comb=r&&p?'Walnut comb':r?'Rose comb':p?'Pea comb':'Single comb';
+ const bl=cnt(g.Bl,'Bl'),ch=pure(g.ch,'ch'),la=pure(g.lav,'lav'),I=cnt(g.I,'I'),du=I?0:cnt(g.I,'Id'),bar=has('B','B'),sil=has('S','S'),red=!sil&&has('Mh','Mh'),e=['E','ER','bf','p'].find(a=>has('E',a)),mot=pure(g.mo,'mo');
+ let n=ch?['chocolate','mauve','chocolate splash'][bl]:['black','blue','splash'][bl];if(du)n=(n=='black'?'':n+' ')+(du==2?'khaki':'dun');if(la)n=n=='black'?'lavender':'lavender '+n;
+ let pal=ch?[['#5f3d2c','#7d5540','#472b1e'],['#b09a90','#8f7a70','#6a554c'],['#efe6dc','#cdb7a4','#8f6f5a']][bl]:[['#2b2c33','#50535f','#17181c'],['#8b92a1','#666d7d','#444a59'],['#e9e7e3','#b9bac0','#74798a']][bl];
+ if(du&&bl<2)pal=du==2?['#c3ad8d','#a18a69','#dccbb0']:['#7d6654','#614d3e','#9c8573'];
+ if(la&&bl<2)pal=ch||du?['#c9b3a8','#ab9287','#e0d0c7']:['#bdbccb','#9c9bb0','#d9d8e2'];
+ const gold=sil?SILV:red?(la?['#dcae90','#c08e70','#efd0ba']:['#a8492a','#7f3219','#cc6f48']):la?['#f0dfb8','#d9c08c','#fbf2dc']:GOLD;
+ const gn=sil?'silver':red?'red':la?'straw':'gold',dk=I?WH:pal,tn=I?'white':n,blk=tn=='black';
+ o.pal=pal;
+ if(cnt(g.c,'c')==2){o.color='White';o.pal=WH}
+ else if(e=='E'){
+  if(I==2){o.color='White';o.pal=WH}
+  else if(I){o.color=n=='black'?'paint':n+' paint';o.spot=pal[0];o.pal=WH}
+  else{o.spl=bl==2;o.bar=bar;o.mot=mot;o.color=bar?(blk?'cuckoo':'cuckoo '+n):n;if(mot)o.color+=' mottled'}}
+ else if(e=='ER'){o.pal=dk;o.neck=gold;o.bar=bar;o.mot=mot;o.color=(bar?'cuckoo ':'')+(sil?(blk?'silver birchen':tn+' silver birchen'):red?tn+' copper':(blk?'':tn+' ')+'gold birchen')+(mot?', mottled':'')}
+ else if(e=='bf'){const clean=has('Db','Db');o.pal=gold;if(!clean)o.tail=dk;o.bar=bar;o.mot=mot;
+  o.color=(bar?'cuckoo ':'')+(sil?'silver-white':red?'red':la?'pale buff':'buff')+(clean?'':', '+tn+' tail')+(mot?', mottled':'')}
+ else{const co=has('Co','Co'),pg=has('Pg','Pg'),ml=has('Ml','Ml'),db=has('Db','Db'),pre=blk?'':tn+' ';o.bar=bar;o.mot=mot;o.trim=dk;o.tail=dk;o.pal=gold;let c;
+  if(pg&&ml&&(co||!db)){o.pat=co?'lace':'dlace';c=(co?(blk?gn+' laced':I&&gn=='gold'?'buff laced':tn+' laced '+gn):blk?'double laced '+gn:tn+' double laced '+gn)}
+  else if(pg&&ml){o.pat='spangle';o.tail=gold;c=blk?gn+' spangled':tn+' spangled '+gn}
+  else if(pg&&db){o.pat='bars';c=blk?gn+' barred':tn+' barred '+gn}
+  else if(co){o.pat='col';c=mot?(la?'porcelain':sil?'silver mille fleur':red?'speckled red':(blk?'':tn+' ')+'mille fleur'):sil?(blk?'Columbian':tn+' Columbian'):pre+(red?'red':la?'straw':'buff')+' Columbian'}
+  else if(db)c=(blk?'black':tn)+'-tailed '+gn;
+  else{o.neck=gold;if(sex=='m')o.pal=dk;else o.pal=sil?['#c9c6c0','#8f8d8c','#eceae4']:la?['#dccbb0','#bfa987','#efe4cf']:red?['#8a4a2c','#64311a','#ad6c49']:['#a9784a','#7c5330','#c99a68'];
+   if(pg&&sex!='m')o.pat='pencil';c=(ml?'dark ':'')+(I?(gn=='gold'?'red':gn)+' pyle':gn+' '+pre+(pg?'penciled':'partridge'))}
+  if(bar)c=!pg&&!co&&!db&&!sil&&!red&&blk&&!ml?'crele':'cuckoo '+c;
+  if(mot&&!(co&&!(pg&&(ml||db))))c+=', mottled';o.color=c.replace(/  +/g,' ')}
+ o.color=cap(o.color);
+ return o}
+
+const memo={};
+function scales(pat,x,y,a,b,k,t){ // rows of overlapping feathers, each marked with the pattern
+ let h='';const st=a>20?9:7,sh=a>20?7:6;
+ for(let j=Math.ceil(b/sh);j>=-Math.ceil(b/sh);j--)for(let i=-Math.ceil(a/st)-1;i<=Math.ceil(a/st)+1;i++){
+  const u=(i+(j&1?.5:0))*st,v=j*sh;if((u/a)**2+(v/b)**2>.86)continue;const X=(x+u).toFixed(1),Y=(y+v).toFixed(1),w=st*.56,U=(q,f,c,z)=>`<path d="M${(x+u-w*q).toFixed(1)} ${(y+v-sh*.75*q).toFixed(1)}q0 ${(sh*1.7*q).toFixed(1)} ${(w*q).toFixed(1)} ${(sh*1.7*q).toFixed(1)}t${(w*q).toFixed(1)} ${(-sh*1.7*q).toFixed(1)}" fill="${f}" stroke="${c}" stroke-width="${z}"/>`;
+  h+=pat=='spangle'?U(1,k[0],k[1],.6)+`<ellipse cx="${X}" cy="${(y+v+2.6).toFixed(1)}" rx="2.3" ry="2" fill="${t[0]}"/>`:pat=='bars'?U(1,k[0],k[1],.4)+`<path d="M${(x+u-w).toFixed(1)} ${Y}h${(w*2).toFixed(1)}" stroke="${t[0]}" stroke-width="2.4"/>`:U(1,k[0],t[0],pat=='pencil'?.9:1.7)+(pat=='lace'?'':U(.5,'none',t[0],pat=='pencil'?.8:1.2))}
+ return h}
+function draw(o,sex){
+ const key=JSON.stringify([o,sex]);if(memo[key])return memo[key];
+ let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647,x1=v=>v.toFixed(1);
+ const m=sex=='m',c=o.pal,t=o.tail||c,nk=o.neck||c,red='#a32a4b',skin='#6b6675',flesh='#c9707a',dy=o.short?9:0,cr=o.crest;
+ const P=[m?[29,52,17,26,t]:[33,61,16,20,t],[60,74,33,23,c]];
+ if(!o.bare)P.push([84,48,13,21,nk]);
+ P.push(cr?[86,18,m?13:17,m?11:14,nk]:[89,27,10,10,nk]);
+ if(o.beard)P.push([92,40,11,9,nk]);
+ let h=`<g transform="translate(0 ${dy})">`+`<path d="M53 92V${111-dy}M69 92V${111-dy}M53 ${111-dy}h10M69 ${111-dy}h10M53 ${111-dy}l-5 1M69 ${111-dy}l-5 1" stroke="${skin}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`;
+ if(o.feet)for(const x of [53,69])P.push([x,106-dy,6,5,nk]);
+ if(o.bare)h+=`<path d="M78 66Q82 50 86 34" stroke="${flesh}" stroke-width="11" fill="none"/>`+(o.bare==1?`<ellipse cx="86" cy="54" rx="8" ry="6" fill="${nk[1]}"/>`:'');
+ if(!o.beard)h+=`<ellipse cx="97" cy="42" rx="${m?4.5:3}" ry="${m?7:5}" fill="${red}"/>`;
+ for(const [x,y,a,b,k] of P)h+=`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${k[0]}"/>`;
+ h+=`<ellipse cx="96" cy="30" rx="7" ry="5.5" fill="${o.beard?skin:red}"/>`;
+ P.forEach(([x,y,a,b,k],pi)=>{const body=pi==1||(o.pat!='bars'&&o.pat!='col'&&pi>1&&pi<4&&!o.bare&&a>9),tr=o.trim,fz=o.si||o.f;
+  if(o.pat&&body&&!fz&&o.pat!='col'){h+=scales(o.pat,x,y,a,b,k,tr);return}
+  const mixT=o.pat&&o.pat!='col'&&body?.34:o.pat=='col'&&pi==2?.5:0;
+  const n=(a+b)*(o.si?3:o.f?1.5:.9);
+  for(let i=0;i<n;i++){const q=r()*6.283,d=Math.sqrt(r())*(o.si||o.f?1:.8),px=x+a*d*Math.cos(q),py=y+b*d*Math.sin(q);
+   if(px>87&&py>23&&py<37)continue;
+   let col=mixT&&r()<mixT?tr[0]:r()<(o.spl?.16:.3)?k[2]:k[1];if(o.bar)col=Math.floor(py/6)%2?'#f1efe9':k[2]=='#f3d9a6'?'#c98a3c':k[2];
+   const M=`<path d="M${x1(px)} ${x1(py)}`,E=w=>`" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+   if(o.f){const l=(o.si?8:9)*(o.f==2?.75:1)*(a<8?.5:1),dx=Math.cos(q)*l,ey=Math.sin(q)*l;h+=M+`q${x1(dx)} ${x1(ey)} ${x1(dx*.5+ey*.8)} ${x1(ey*.5-dx*.8)}`+E(o.si?.9:2.3)}
+   else if(o.si)h+=M+`q-3 2 ${x1(-5-r()*3)} ${x1(4+r()*4)}`+E(.9);
+   else h+=M+(a<11?`m-2 -1q0 3 2 3t2 -3`:`m-4 -3q0 6 4 6t4 -6`)+E(1.2)}});
+ if(o.mot)for(const [x,y,a,b] of P)for(let i=0;i<(a+b)*.42;i++){const q=r()*6.283,d=Math.sqrt(r())*.85,px=x+a*d*Math.cos(q),py=y+b*d*Math.sin(q);if(px>86&&py>21&&py<38)continue;h+=`<ellipse cx="${x1(px)}" cy="${x1(py)}" rx="2" ry="1.4" fill="#fffdf6"/>`}
+ if(o.spot)for(const [x,y,z] of [[50,68,5],[68,80,4],[78,62,3.4],[36,58,3.6],[60,86,2.6],[42,78,2.4],[70,68,2.2],[28,64,2.4],...(o.bare?[]:[[84,44,3]]),...(cr?[[84,14,2.8]]:[])])h+=`<ellipse cx="${x}" cy="${y}" rx="${z}" ry="${z*.75}" fill="${o.spot}"/>`;
+ const k=m?1:.6,cb=cr?[102,24]:[93,18],T=d=>`<path transform="translate(${cb}) scale(${k})" d="${d}" fill="${red}"/>`;
+ h+=`<path d="M101 28q9 2 10 7q-6 1-11-1z" fill="${skin}"/>`+(o.comb=='Single comb'?T('M-9 4L-10-5L-5-1L-3-9L1-2L5-9L6-1L10-4L8 5Z'):o.comb=='Rose comb'?T('M-13-3Q-4-7 6-3Q9 3 3 4Q-5 5-13-3Z'):o.comb=='Pea comb'?T('M-7 3Q-6-3-3-1Q-1-5 1-1Q5-3 6 3Z'):`<ellipse cx="${cb[0]}" cy="${cb[1]}" rx="${m?6:3.4}" ry="${m?5:3}" fill="${red}"/>`)+`<circle cx="95" cy="30" r="2.6" fill="#0e0d12"/><circle cx="95.8" cy="29.2" r=".8" fill="#fff"/></g>`;
+ return memo[key]='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 0 112 116">${h}</svg>`)}
+
+const active=l=>geno('m',l).some(a=>a!=l.wild)||geno('f',l)[0]!=l.wild;
+const shown=v=>L.filter(l=>v=='all'||l.grp==v||l.id==v);
+const relevant=l=>new Set([...geno('m',l),...geno('f',l)].filter(a=>a!='W')).size>1;
+function gametes(p,ls,sex){let G=sex&&p=='f'?[{_:'Z'},{_:'W'}]:[{}];
+ for(const l of ls){const g=geno(p,l),n=[];for(const q of G)for(const a of l.sex&&p=='f'?[q._=='W'?'W':g[0]]:new Set(g))n.push({...q,[l.id]:a});G=n}
+ return G}
+const wildAll=()=>Object.fromEntries(L.map(l=>[l.id,[l.wild,l.wild]]));
+const FULL=['Bl','F','I','Na','Cp'];
+function dist(ids,x,name){ // odds of each look, for one set of genes and one sex
+ let D=[[{},1]];const base=wildAll();
+ for(const id of ids){const l=by[id],a=geno('m',l),b=l.sex?[x=='f'?'W':geno('f',l)[0]]:geno('f',l),K={};
+  for(const i of a)for(const j of b){const g=ord(l,i,j),k=l.own||id=='I'?g.join():l.sex?pure(g,l.al[1])+'':FULL.includes(id)?cnt(g,l.al[0]):l.al.find(q=>g.includes(q));(K[k]??=[g,0])[1]+=1/a.length/b.length}
+  D=D.flatMap(([g,p])=>Object.values(K).map(([v,q])=>[{...g,[id]:v},p*q]))}
+ const o={};for(const [g,p] of D){const k=name({...base,...g});o[k]=(o[k]||0)+p}
+ return Object.entries(o).sort((a,b)=>b[1]-a[1])}
+const ord=(l,...g)=>g.sort((p,q)=>(p=='W')-(q=='W')||l.al.indexOf(p)-l.al.indexOf(q));
+const pct=p=>{const v=p*100;return (v>=10||Math.abs(v-Math.round(v))<1e-9?+v.toFixed(1):+v.toFixed(2))+'%'};
+
+const optG=(p,l)=>(l.sex&&p=='f'?l.al.map(a=>a+'/W'):gts(l)).map(v=>`<option value="${v}">${v}: ${esc(words(l,v.split('/')))}</option>`).join('');
+const sel=(id,n,o)=>`<label>${esc(n)}<select id="${id}">${o}</select></label>`;
+const names=(o,c)=>Object.keys(o).map(k=>`<option>${k}</option>`).join('')+`<option value="" hidden>${c}</option>`;
+const GN={feathers:'Feathers',color:'Color',body:'Body and comb',other:'Genes you added'};
+function build(){
+ const keep=['m','f'].map(p=>[$(p+'-det')?.open,$(p+'-name')?.value,document.activeElement?.id]);
+ $('pair').innerHTML=[['m','Rooster'],['f','Hen']].map(([p,n])=>`<div class="par"><h3>${n}</h3><img id="${p}-img" alt=""><div class="top4">${sel(p+'-br','Breed type',names(BR,'Mixed'))}${sel(p+'-fe','Feathers',names(FE,'Custom'))}${sel(p+'-co','Color or pattern',Object.keys(CG).map(k=>`<optgroup label="${k}">${Object.keys(CG[k]).map(c=>`<option>${c}</option>`).join('')}</optgroup>`).join('')+'<option value="" hidden>Custom mix</option>')}${sel(p+'-bird','Saved birds','')}</div><div class="sv"><input id="${p}-name" maxlength="40" autocomplete="off" aria-label="Name for this ${n.toLowerCase()}" placeholder="Name to save"><button type="button" id="${p}-save">Save</button></div><details id="${p}-det"><summary>Set each gene, including hidden ones</summary><div class="genes">${Object.keys(GN).filter(k=>L.some(l=>l.grp==k)).map(k=>`<h4>${GN[k]}</h4>`+L.filter(l=>l.grp==k).map(l=>sel(p+'-g-'+l.id,l.name,optG(p,l))).join('')).join('')}</div></details></div>`).join('');
+ ['m','f'].forEach((p,i)=>{if(keep[i][0])$(p+'-det').open=true;if(keep[i][1])$(p+'-name').value=keep[i][1]});if(keep[0][2])$(keep[0][2])?.focus();
+ $('view').innerHTML='<option value="all">Everything that varies</option><option value="feathers">Feathers only</option><option value="color">Color only</option><option value="body">Body and comb only</option><optgroup label="One gene">'+L.map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')+'</optgroup>';
+ if(![...$('view').options].some(o=>o.value==S.view))S.view='all';
+ $('mine').innerHTML=genes.map(g=>`<li><span><b>${esc(g.name)}</b>, ${{r:'recessive',d:'dominant',b:'in between'}[g.how]||''}${g.sex?', sex-linked':''}: ${esc(g.look)}</span><button type="button" data-rm="${esc(g.id)}">Remove</button></li>`).join('')}
+
+const same=(p,o)=>Object.keys(o).every(k=>S[p][k]==o[k]);
+const mineOf=p=>birds.filter(b=>b.sex==p).sort((a,b)=>a.name.localeCompare(b.name));
+const norm=(p,b)=>Object.fromEntries(L.map(l=>[l.id,legal(p,l,b.g?.[l.id])?b.g[l.id]:dfl(p,l)]));
+const cur=p=>mineOf(p).find(b=>same(p,norm(p,b)));
+const look=p=>pheno(Object.fromEntries(L.map(l=>[l.id,geno(p,l)])),p);
+function render(){
+ for(const p of ['m','f']){
+  for(const l of L)$(p+'-g-'+l.id).value=S[p][l.id];
+  $(p+'-fe').value=Object.keys(FE).find(k=>same(p,feO(k)))||'';
+  $(p+'-co').value=Object.keys(CO).find(k=>same(p,coO(p,k)))||'';
+  const bd=o=>{const {h,F,...r}=o;return r};
+  $(p+'-br').value=Object.keys(BR).find(k=>same(p,brO(k)))||Object.keys(BR).find(k=>same(p,bd(brO(k))))||'';
+  const my=mineOf(p),c=cur(p);
+  $(p+'-bird').innerHTML=`<option value="">${my.length?(c?'':'Pick one of '+my.length):'None saved yet'}</option>`+my.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+  $(p+'-bird').value=c?c.id:'';$(p+'-save').textContent=c?'Remove '+(c.name.length>14?'bird':c.name):'Save';$(p+'-save').className=c?'rm':'';$(p+'-name').disabled=!!c;$(p+'-name').placeholder=c?'Saved as '+c.name:'Name to save';
+  const o=look(p);$(p+'-img').src=draw(o,p);$(p+'-img').alt=o.feather+', '+o.color+', '+o.comb}
+ $('view').value=S.view;square();odds();
+ try{localStorage.setItem('chicken-pair',JSON.stringify(S))}catch{}}
+
+function square(){
+ let v=S.view,ls,A,B,sex,msg='';
+ const plan=()=>{const sh=shown(v);ls=sh.filter(relevant);sex=sh.some(l=>l.sex&&active(l));if(sex)for(const l of sh)if(l.sex&&active(l)&&!ls.includes(l))ls.push(l);A=gametes('m',ls,sex);B=gametes('f',ls,sex)};
+ plan();
+ if(A.length*B.length>256){const n=(A.length*B.length).toLocaleString();
+  if(v=='all')for(v of ['color','feathers']){plan();if(ls.length&&A.length*B.length<=256)break}else{v='feathers';plan()}
+  msg=`That would need ${n} boxes, so this shows ${v} only. Pick another view, or read the full odds below.`}
+ const total=A.length*B.length,wide=$('sq').clientWidth>900,mTop=wide?A.length>=B.length:A.length<B.length;
+ const [T,R]=mTop?[A,B]:[B,A],tn=mTop?'Rooster':'Hen',rn=mTop?'Hen':'Rooster';
+ const het=ls.filter(l=>['m','f'].some(p=>{const g=geno(p,l);return g[1]!='W'&&g[0]!=g[1]})||l.sex&&sex),seg=het.length?het:ls,rest=ls.filter(l=>!seg.includes(l));
+ const lab=q=>{const a=seg.map(l=>q[l.id]).filter(a=>a&&a!='W').join(' ');return (a||(q._?q._:'same'))+(q._?`<span>${q._=='Z'?'makes sons':'makes daughters'}</span>`:'')};
+ const one=by[v],full=Object.fromEntries(L.map(l=>[l.id,[geno('m',l)[0],geno('f',l)[0]=='W'?geno('m',l)[0]:geno('f',l)[0]]]));
+ const cell=(a,b)=>{const x=sex?(b._=='Z'?'m':'f'):'',g={...full};
+  for(const l of L)g[l.id]=ord(l,full[l.id][0],l.sex&&x=='f'?'W':full[l.id][1]);
+  for(const l of ls)g[l.id]=ord(l,a[l.id],b[l.id]);
+  const code=seg.map(l=>g[l.id].join('/')).join(' '),who=x?(x=='m'?'Son':'Daughter'):'';
+  if(one)return `<td class="t"><b>${g[one.id].join('/')}</b><span>${esc(words(one,g[one.id]))}</span>${who?`<small>${who}</small>`:''}</td>`;
+  const o=pheno(g,x),plain=()=>{o.pal=NEU;o.spl=o.bar=o.spot=o.tail=o.neck=o.pat=o.mot=0};
+  const ex=seg.filter(l=>l.grp=='body'&&!'RP'.includes(l.id)||l.own).map(l=>words(l,g[l.id]).replace(/, (one|carries).*/,''));
+  if(seg.some(l=>'RP'.includes(l.id)))ex.push(o.comb.toLowerCase());
+  let t1=o.feather,t2=[o.color,...ex].join(', ');
+  if(v=='feathers'){plain();t2=''}
+  if(v=='color'){t1=o.color;t2=''}
+  if(v=='body'){plain();t1=cap(ex.join(', ')||'Same body');t2=''}
+  return `<td><img src="${draw(o,x)}" alt=""><b>${esc(t1)}</b>${t2?`<span>${esc(t2)}</span>`:''}<small>${who?who+(code?'<br>':''):''}${code}</small></td>`};
+ $('tab').style.minWidth=!wide&&T.length<=2?'0':(T.length*(wide?118:112)+(wide?92:76))+'px';
+ $('tab').style.maxWidth=(T.length*230+92)+'px';
+ $('tab').innerHTML=`<thead><tr><th scope="col"><span>${tn} across, ${rn.toLowerCase()} down</span></th>${T.map(q=>`<th scope="col">${lab(q)}</th>`).join('')}</tr></thead><tbody>${R.map(q=>`<tr><th scope="row">${lab(q)}</th>${T.map(t=>mTop?cell(t,q):cell(q,t)).join('')}</tr>`).join('')}</tbody>`;
+ $('say').textContent=msg||(total==1?'Every chick gets the same result for these genes.':`${total} equally likely boxes, ${pct(1/total)} each.`)+(rest.length&&!one?' Every chick also gets '+rest.map(l=>ord(l,geno('m',l)[0],geno('f',l)[0]).join('/')).join(', ')+'.':'')}
+
+let text='';
+function odds(){
+ const col=L.filter(l=>l.grp=='color').map(l=>l.id),sx=L.some(l=>l.grp=='color'&&l.sex&&active(l))||geno('m',by.E).concat(geno('f',by.E)).includes('p');
+ const G=[['Feathers',dist(['h','F'],'',g=>pheno(g).feather)]];let sons,dau;
+ if(sx){sons=dist(col,'m',g=>pheno(g,'m').color);dau=dist(col,'f',g=>pheno(g,'f').color)}
+ const cs=sx&&JSON.stringify(sons)!=JSON.stringify(dau);
+ if(cs)G.push(['Sons by color',sons],['Daughters by color',dau]);else G.push(['Color',sons||dist(col,'m',g=>pheno(g).color)]);
+ const fixed=[],strip=t=>cap(t.replace(/, (one|carries).*/,''));
+ const extra=(n,r,wild)=>{if(r.length>1)G.push([n,r]);else if(r[0][0]!=wild)fixed.push(r[0][0].toLowerCase())};
+ extra('Comb',dist(['R','P'],'',g=>pheno(g).comb),'Single comb');
+ for(const l of L)if((l.grp=='body'&&!'RP'.includes(l.id))||l.own){const nm=g=>strip(words(l,g[l.id])),w=strip(words(l,[l.wild,l.wild]));
+  if(l.sex){const a=dist([l.id],'m',nm),b=dist([l.id],'f',nm);if(JSON.stringify(a)==JSON.stringify(b))extra(l.name,a,w);else G.push(['Sons: '+l.name,a],['Daughters: '+l.name,b])}
+  else extra(l.name,dist([l.id],'',nm),w)}
+ $('bars').innerHTML=G.map(([n,r])=>`<div><h3>${esc(n)}</h3>${r.map(([k,p])=>`<div class="row"><div><span>${esc(k)}</span><b>${pct(p)}</b></div><i style="width:${p*100}%"></i></div>`).join('')}</div>`).join('');
+ $('all').textContent=fixed.length?'Every chick: '+fixed.join(', ')+'.':'';
+ let key='Color won’t tell you the sex of these chicks.';
+ if(cs){const m=sons.map(e=>e[0]),f=dau.map(e=>e[0]),om=m.filter(k=>!f.includes(k)),of=f.filter(k=>!m.includes(k)),sp=/splash/i.test([...m,...f].join());
+  if(om.length==m.length&&of.length==f.length)key='Color should tell you the sex: sons and daughters share no colors.'+(sp?' Splash types can be hard to tell apart as chicks.':'');
+  else if(om.length+of.length)key='Color tells you the sex for some chicks.'+(om.length?` Only sons: ${om.join('; ').toLowerCase()}.`:'')+(of.length?` Only daughters: ${of.join('; ').toLowerCase()}.`:'')}
+ $('key').textContent=key;
+ const two=(id,a)=>[geno('m',by[id]),geno('f',by[id])].reduce((p,g)=>p*cnt(g,a)/2,1),fz=two('F','F'),cp=two('Cp','Cp');
+ $('warn').innerHTML=(fz?`<p class="warn">${pct(fz)} of chicks would get two frizzle genes. That tends to give brittle, sparse feathers, so breeders usually avoid pairing two frizzled birds.</p>`:'')+(cp?`<p class="warn">${pct(cp)} of eggs would get two creeper genes. Those chicks die before hatching.</p>`:'');
+ const nm=p=>{const o=look(p);return `${o.color.toLowerCase()} ${o.feather.toLowerCase()}`};
+ text=`${cap(nm('m'))} rooster x ${nm('f')} hen\n`+G.map(([n,r])=>n+': '+r.map(([k,p])=>`${k} ${pct(p)}`).join('; ')).join('\n')+'\n'+($('all').textContent+' '+key).trim()}
+
+// Saved birds and added genes: in the page's shared store when there is one, else in this browser
+let db=null;const loc=(k,v)=>{try{if(v)localStorage.setItem(k,JSON.stringify(v));else return JSON.parse(localStorage.getItem(k))}catch{}};
+const lists={birds:v=>v?birds=v:birds,genes:v=>v?genes=v:genes};
+function put(k,x,gone){const a=lists[k]().filter(b=>b.id!=x.id);if(!gone)a.push(x);lists[k](a);if(k=='genes'){setGenes();build()}render();
+ if(!db){loc('chicken-'+k,a);return Promise.resolve(true)}
+ return (gone?db.doc(k+'/'+x.id).delete():db.doc(k+'/'+x.id).set(x)).then(()=>true,()=>{say('That didn’t save. Check your connection and try again.');return false})}
+function say(t,undo){$('msg').textContent=t;if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{undo();$('msg').textContent='Put back.'};$('msg').append(b)}}
+const uid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function saveBird(p){const c=cur(p);
+ if(c){put('birds',c,true);say(c.name+' removed.',()=>put('birds',c));return}
+ const n=$(p+'-name').value.trim();if(!n){say('Type a name first, then save.');$(p+'-name').focus();return}
+ const old=mineOf(p).find(b=>b.name.toLowerCase()==n.toLowerCase());$(p+'-name').value='';
+ if(await put('birds',{id:old?.id||uid(),name:n,sex:p,g:{...S[p]}}))say(n+(old?' updated.':' saved.')+(db?'':' It’s kept in this browser only.'),old&&(()=>put('birds',old)))}
+
+document.addEventListener('change',e=>{const id=e.target.id,p=id[0],k=id.split('-')[1],v=e.target.value;
+ if(id=='view')S.view=v;
+ else if(id=='gd'){$('g1w').hidden=v!='b';return}
+ else if(!/^[mf]-/.test(id)||!v)return;
+ else if(k=='bird')S[p]=norm(p,birds.find(b=>b.id==v));
+ else if(k=='br')Object.assign(S[p],brO(v));else if(k=='fe')Object.assign(S[p],feO(v));else if(k=='co')Object.assign(S[p],coO(p,v));
+ else if(k=='g')S[p][id.slice(4)]=v;else return;
+ render()});
+document.addEventListener('click',e=>{const t=e.target;if(/^[mf]-save$/.test(t.id))saveBird(t.id[0]);
+ if(t.dataset.rm){const g=genes.find(x=>x.id==t.dataset.rm);if(g){put('genes',g,true);say(g.name+' removed.',()=>put('genes',g))}}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&/^[mf]-name$/.test(e.target.id))saveBird(e.target.id[0])});
+$('gf').onsubmit=async e=>{e.preventDefault();const b=e.submitter||$('gf').querySelector('button'),n=$('gn').value.trim(),lk=$('gl').value.trim()||n.toLowerCase(),back=t=>{b.textContent=t;setTimeout(()=>b.textContent='Add the gene',1800)};
+ if(!n){back('Name it first');$('gn').focus();return}
+ if(L.some(l=>l.name.toLowerCase()==n.toLowerCase())){back('Already listed');return}
+ const g={id:uid(),name:n,look:lk,how:$('gd').value,one:$('g1').value.trim(),sex:$('gx').value?1:0};$('gf').reset();$('g1w').hidden=true;
+ back(await put('genes',g)?'Added':'Not saved')};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy was blocked'}setTimeout(()=>$('copy').textContent='Copy the odds',1800)};
+const mode=()=>{try{return localStorage.getItem('chicken-look')||'auto'}catch{return look0}};let look0='auto';
+const tone=()=>{const m=mode(),h=new Date().getHours();document.documentElement.dataset.look=m=='auto'?(h>=7&&h<19?'light':'dark'):m;$('look-'+(['light','dark'].includes(m)?m:'auto')).checked=true};
+for(const m of ['auto','light','dark'])$('look-'+m).addEventListener('change',()=>{look0=m;try{localStorage.setItem('chicken-look',m)}catch{}tone()});
+tone();setInterval(tone,60000);document.addEventListener('visibilitychange',tone);
+const see=new IntersectionObserver(e=>$('jump').hidden=e[0].isIntersecting||e[0].boundingClientRect.top<0,{rootMargin:'0px 0px -80px'});see.observe($('sq'));
+$('jump').onclick=e=>{e.preventDefault();$('sq').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+let w=innerWidth;addEventListener('resize',()=>{if((w>900)!=(innerWidth>900)){w=innerWidth;square()}});
+function start(d){
+ birds=loc('chicken-birds')||[];genes=loc('chicken-genes')||[];setGenes();
+ S={m:{...brO('Silkie'),...feO('Frizzle, carries silkie'),...coO('m','Mauve')},f:{...brO('Silkie'),...coO('f','Splash')},view:'all'};
+ const s=d?.S||loc('chicken-pair');if(s?.m&&s?.f)S={m:{...s.m},f:{...s.f},view:String(s.view||'all')};
+ setGenes();build();render();
+ window.claude?.use?.('db').then(x=>{if(!x)return;db=x;
+  for(const k of ['genes','birds'])db.collection(k).onSnapshot(q=>{const a=q.docs.map(y=>({...y.data(),id:y.id})).filter(y=>typeof y.name=='string'&&/^[\w-]+$/.test(y.id));
+   if(JSON.stringify(a)==JSON.stringify(lists[k]()))return;lists[k](a);if(k=='genes'){setGenes();build()}render()},()=>say('Saved birds can’t load right now.'))}).catch(()=>{})}
+window.claude?.hot?.snapshot?.(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+
+</script></body></html>
